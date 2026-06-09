@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wiggle Expression Tester</title>
+  <style>
+    :root {
+      --bg:           #111114;
+      --surface:      #1e1e24;
+      --surface2:     #28282f;
+      --surface3:     #363640;
+      --border:       #3a3a48;
+      --accent:       #7c6fef;
+      --accent-lt:    #9d92ff;
+      --accent-dim:   rgba(124,111,239,.14);
+      --accent-glow:  rgba(124,111,239,.38);
+      --text:         #e4e4f0;
+      --text-dim:     #7878a0;
+      --text-muted:   #50506a;
+      --canvas-bg:    #09090e;
+      --success:      #2ec8a0;
+      --amber:        #f0a040;
+      --code-fn:      #8899ff;
+      --code-paren:   #c0c0d8;
+      --code-comma:   #606080;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      padding: 36px 20px 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ─── Header ─────────────────────────────────────── */
+    header {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .ae-badge {
+      width: 46px;
+      height: 46px;
+      background: linear-gradient(140deg, #5b4fd4 0%, #9281ff 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: rgba(255,255,255,.96);
+      letter-spacing: -.5px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 18px rgba(91,79,212,.45);
+      user-select: none;
+    }
+
+    .hd-text h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .hd-text p {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 3px;
+    }
+
+    /* ─── Main wrapper ────────────────────────────────── */
+    .main {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ─── Canvas ─────────────────────────────────────── */
+    .cv-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--canvas-bg);
+    }
+
+    .cv-wrap::before {
+      content: '';
+      display: block;
+      padding-top: 56.25%; /* 16:9 */
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* ─── Controls grid ──────────────────────────────── */
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .ctrl-grid { grid-template-columns: 1fr; }
+    }
+
+    .ctrl-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 20px 22px;
+    }
+
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--text);
+    }
+
+    .ctrl-unit {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .num-input {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 26px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      -moz-appearance: textfield;
+      font-family: inherit;
+    }
+
+    .num-input::-webkit-outer-spin-button,
+    .num-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .num-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    /* Slider */
+    .range-wrap { margin-top: 14px; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+      background: var(--surface3);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-lt);
+      cursor: pointer;
+      box-shadow: 0 2px 8px var(--accent-glow), 0 0 0 3px rgba(157,146,255,.15);
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover,
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+      box-shadow: 0 2px 14px var(--accent-glow), 0 0 0 5px rgba(157,146,255,.22);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-lt);
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    /* ─── Code output ─────────────────────────────────── */
+    .code-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px 20px;
+    }
+
+    .code-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--text-dim);
+      margin-bottom: 13px;
+    }
+
+    .code-row {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .code-box {
+      flex: 1;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 18px;
+      font-family: 'JetBrains Mono','Cascadia Code','Consolas','Courier New',monospace;
+      font-size: 18px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      user-select: all;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .cf  { color: var(--code-fn); }
+    .cp  { color: var(--code-paren); }
+    .cn  { color: var(--amber); font-weight: 600; }
+    .cc  { color: var(--code-comma); }
+
+    .copy-btn {
+      padding: 0 22px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .2s, transform .12s, box-shadow .2s;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover {
+      background: var(--accent-lt);
+      box-shadow: 0 4px 16px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .copy-btn:active { transform: translateY(0); box-shadow: none; }
+
+    .copy-btn.copied { background: #1a9e72; }
+
+    /* ─── Toast ───────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: var(--success);
+      color: #051a12;
+      padding: 10px 24px;
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .3px;
+      opacity: 0;
+      transition: opacity .25s ease, transform .25s ease;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="ae-badge">Ae</div>
+  <div class="hd-text">
+    <h1>Wiggle Expression Tester</h1>
+    <p>After Effects wiggle() 익스프레션 실시간 시각화 도구</p>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- Visualizer -->
+  <div class="cv-wrap">
+    <canvas id="cv"></canvas>
+  </div>
+
+  <!-- Controls -->
+  <div class="ctrl-grid">
+
+    <div class="ctrl-card">
+      <div class="ctrl-head">
+        <span class="ctrl-label">진동수 (Frequency)</span>
+        <span class="ctrl-unit">oscillations / sec</span>
+      </div>
+      <input type="number" id="freq-num" class="num-input"
+             min="0.1" max="30" step="0.1" value="5">
+      <div class="range-wrap">
+        <input type="range" id="freq-rng" min="0.1" max="30" step="0.1" value="5">
+      </div>
+    </div>
+
+    <div class="ctrl-card">
+      <div class="ctrl-head">
+        <span class="ctrl-label">폭 (Amplitude)</span>
+        <span class="ctrl-unit">pixels</span>
+      </div>
+      <input type="number" id="amp-num" class="num-input"
+             min="0" max="200" step="1" value="50">
+      <div class="range-wrap">
+        <input type="range" id="amp-rng" min="0" max="200" step="1" value="50">
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Code Output -->
+  <div class="code-card">
+    <div class="code-title">After Effects Expression</div>
+    <div class="code-row">
+      <div class="code-box" id="code-box">
+        <span class="cf">wiggle</span><span class="cp">(</span><span
+          class="cn" id="c-freq">5</span><span
+          class="cc">,&nbsp;</span><span
+          class="cn" id="c-amp">50</span><span
+          class="cp">);</span>
+      </div>
+      <button class="copy-btn" id="copy-btn">복사하기</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">&#10003; 복사 완료!</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── Noise ───────────────────────────────────────────────────────────
+  function fract(x) { return x - Math.floor(x); }
+
+  function hash(n) {
+    return fract(Math.sin(n) * 43758.5453123);
+  }
+
+  // 5th-order smoothstep (C² — velocity + acceleration continuous)
+  function smootherstep(t) {
+    return t * t * t * (t * (t * 6 - 15) + 10);
+  }
+
+  // Value noise in [-1, 1].  seed shifts the time axis so X/Y are uncorrelated.
+  function vnoise(t, seed) {
+    var ts = t + seed * 127.319;
+    var i  = Math.floor(ts);
+    var f  = smootherstep(ts - i);
+    var a  = hash(i)     * 2 - 1;
+    var b  = hash(i + 1) * 2 - 1;
+    return a + (b - a) * f;
+  }
+
+  function wiggleOffset(time, freq, amp) {
+    var t = time * freq;
+    return {
+      x: vnoise(t, 42.0)  * amp,
+      y: vnoise(t, 137.0) * amp
+    };
+  }
+
+  // ── Canvas ──────────────────────────────────────────────────────────
+  var cv   = document.getElementById('cv');
+  var ctx  = cv.getContext('2d');
+  var wrap = cv.parentElement;
+
+  var trail    = [];
+  var TRAIL_N  = 100;
+  var startTs  = null;
+
+  function resizeCanvas() {
+    var w = wrap.offsetWidth;
+    var h = wrap.offsetHeight;
+    if (cv.width !== w || cv.height !== h) {
+      cv.width  = w;
+      cv.height = h;
+      trail.length = 0;
+    }
+  }
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(resizeCanvas).observe(wrap);
+  } else {
+    window.addEventListener('resize', resizeCanvas);
+  }
+  resizeCanvas();
+
+  function frame(ts) {
+    if (!startTs) startTs = ts;
+    var t    = (ts - startTs) / 1000;
+    var freq = getFreq();
+    var amp  = getAmp();
+    var W    = cv.width;
+    var H    = cv.height;
+    var cx   = W / 2;
+    var cy   = H / 2;
+
+    var off = wiggleOffset(t, freq, amp);
+    var px  = cx + off.x;
+    var py  = cy + off.y;
+
+    trail.push([px, py]);
+    if (trail.length > TRAIL_N) trail.shift();
+
+    // Background
+    ctx.fillStyle = '#09090e';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.028)';
+    ctx.lineWidth = 1;
+    var gs = 38;
+    var xOff = ((cx % gs) + gs) % gs;
+    var yOff = ((cy % gs) + gs) % gs;
+    for (var gx = xOff; gx < W; gx += gs) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    }
+    for (var gy = yOff; gy < H; gy += gs) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    // Crosshair
+    ctx.save();
+    ctx.strokeStyle = 'rgba(124,111,239,0.2)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 8]);
+    ctx.beginPath();
+    ctx.moveTo(cx, 0);   ctx.lineTo(cx, H);
+    ctx.moveTo(0, cy);   ctx.lineTo(W, cy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Amplitude guide ring
+    if (amp > 3) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(124,111,239,0.13)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 7]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, amp, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Origin dot
+    ctx.fillStyle = 'rgba(124,111,239,0.45)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Trail
+    if (trail.length > 1) {
+      for (var i = 1; i < trail.length; i++) {
+        var a = i / trail.length;
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(157,146,255,' + (a * 0.68) + ')';
+        ctx.lineWidth   = 0.6 + a * 2;
+        ctx.lineCap     = 'round';
+        ctx.moveTo(trail[i-1][0], trail[i-1][1]);
+        ctx.lineTo(trail[i][0],   trail[i][1]);
+        ctx.stroke();
+      }
+    }
+
+    // Glow halo
+    var gr = ctx.createRadialGradient(px, py, 0, px, py, 30);
+    gr.addColorStop(0, 'rgba(157,146,255,0.5)');
+    gr.addColorStop(1, 'rgba(157,146,255,0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(px, py, 30, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main dot
+    ctx.save();
+    ctx.shadowColor = '#7c6fef';
+    ctx.shadowBlur  = 18;
+    ctx.fillStyle   = '#b0a8ff';
+    ctx.beginPath();
+    ctx.arc(px, py, 9, 0, Math.PI * 2);
+    ctx.fill();
+    // Bright core
+    ctx.shadowBlur  = 0;
+    ctx.fillStyle   = 'rgba(255,255,255,0.92)';
+    ctx.beginPath();
+    ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+
+  // ── Controls ────────────────────────────────────────────────────────
+  var freqNum = document.getElementById('freq-num');
+  var freqRng = document.getElementById('freq-rng');
+  var ampNum  = document.getElementById('amp-num');
+  var ampRng  = document.getElementById('amp-rng');
+  var cFreq   = document.getElementById('c-freq');
+  var cAmp    = document.getElementById('c-amp');
+
+  function getFreq() { return Math.max(0.1, parseFloat(freqNum.value) || 5); }
+  function getAmp()  { return Math.max(0,   parseFloat(ampNum.value)  || 0); }
+
+  function fillSlider(el) {
+    var pct = ((parseFloat(el.value) - parseFloat(el.min)) /
+               (parseFloat(el.max)  - parseFloat(el.min))) * 100;
+    el.style.background =
+      'linear-gradient(to right, #9d92ff ' + pct + '%, #2a2a32 ' + pct + '%)';
+  }
+
+  function syncCode() {
+    cFreq.textContent = freqNum.value;
+    cAmp.textContent  = ampNum.value;
+  }
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  freqRng.addEventListener('input', function () {
+    freqNum.value = freqRng.value;
+    fillSlider(freqRng);
+    syncCode();
+  });
+
+  freqNum.addEventListener('input', function () {
+    var v = parseFloat(freqNum.value);
+    if (!isNaN(v)) {
+      freqRng.value = clamp(v, parseFloat(freqRng.min), parseFloat(freqRng.max));
+      fillSlider(freqRng);
+      syncCode();
+    }
+  });
+
+  ampRng.addEventListener('input', function () {
+    ampNum.value = ampRng.value;
+    fillSlider(ampRng);
+    syncCode();
+  });
+
+  ampNum.addEventListener('input', function () {
+    var v = parseFloat(ampNum.value);
+    if (!isNaN(v)) {
+      ampRng.value = clamp(v, parseFloat(ampRng.min), parseFloat(ampRng.max));
+      fillSlider(ampRng);
+      syncCode();
+    }
+  });
+
+  fillSlider(freqRng);
+  fillSlider(ampRng);
+
+  // ── Copy ────────────────────────────────────────────────────────────
+  var copyBtn  = document.getElementById('copy-btn');
+  var toast    = document.getElementById('toast');
+  var toastTmr = null;
+
+  function showCopied() {
+    copyBtn.textContent = '✓ 복사 완료!';
+    copyBtn.classList.add('copied');
+    toast.classList.add('show');
+    clearTimeout(toastTmr);
+    toastTmr = setTimeout(function () {
+      copyBtn.textContent = '복사하기';
+      copyBtn.classList.remove('copied');
+      toast.classList.remove('show');
+    }, 2200);
+  }
+
+  copyBtn.addEventListener('click', function () {
+    var text = 'wiggle(' + freqNum.value + ', ' + ampNum.value + ');';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showCopied).catch(fallbackCopy.bind(null, text));
+    } else {
+      fallbackCopy(text);
+    }
+  });
+
+  function fallbackCopy(text) {
+    var el = document.createElement('textarea');
+    el.value = text;
+    el.style.cssText = 'position:fixed;opacity:0;top:-9999px;left:-9999px';
+    document.body.appendChild(el);
+    el.select();
+    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+    document.body.removeChild(el);
+    showCopied();
+  }
+
+})();
+</script>
+</body>
+</html>
